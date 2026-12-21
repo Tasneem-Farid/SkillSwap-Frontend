@@ -1,0 +1,45 @@
+
+
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800;900&display=swap');
+@import './base.css';
+
+* {
+  box-sizing: border-box;
+  font-family: 'Tajawal', sans-serif;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+}
+
+body {
+  display: block;
+  direction: rtl;
+  font-weight: 700;
+  color: #172b4d;
+}
+
+#app {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-weight: 700;
+}
+
+h1, h2, h3, h4, button {
+  font-weight: 800;
+}
+
+p, a, span {
+  font-weight: 600;
+}
+
+a {
+  text-decoration: none;
+  transition: 0.3s;
+}
