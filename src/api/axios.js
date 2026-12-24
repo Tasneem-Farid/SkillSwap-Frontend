@@ -1,77 +1,63 @@
+import axios from 'axios'
 
-import axios from 'axios';
-
-import {
-  initialSkills,
-  initialRequests,
-  initialReports,
-  initialUsers
-} from './mockData';
+import { initialSkills, initialRequests, initialReports, initialUsers } from './mockData'
 
 // ==========================================
 // إعداد الاتصال مع Laravel Backend
 // ==========================================
 
 const apiClient = axios.create({
-  baseURL: 'http://localhost:8000/api',
+  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api',
   headers: {
-    Accept: 'application/json'
+    Accept: 'application/json',
   },
-  timeout: 10000
-});
+  timeout: 10000,
+})
 
 // إرسال Token تلقائياً مع كل طلب
 apiClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem('token')
 
     if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+      config.headers.Authorization = `Bearer ${token}`
     }
 
-    return config;
+    return config
   },
-  (error) => Promise.reject(error)
-);
+  (error) => Promise.reject(error),
+)
 
 // ==========================================
 // تحميل البيانات من Local Storage
 // ==========================================
 
-let localSkills = JSON.parse(
-  localStorage.getItem('skills') || 'null'
-);
+let localSkills = JSON.parse(localStorage.getItem('skills') || 'null')
 
-let localRequests = JSON.parse(
-  localStorage.getItem('requests') || 'null'
-);
+let localRequests = JSON.parse(localStorage.getItem('requests') || 'null')
 
-let localReports = JSON.parse(
-  localStorage.getItem('reports') || 'null'
-);
+let localReports = JSON.parse(localStorage.getItem('reports') || 'null')
 
-let localUsers = JSON.parse(
-  localStorage.getItem('users') || 'null'
-);
+let localUsers = JSON.parse(localStorage.getItem('users') || 'null')
 
 // ==========================================
 // البيانات التجريبية
 // ==========================================
 
 if (!localSkills || localSkills.length === 0) {
-  localSkills = [...initialSkills];
+  localSkills = [...initialSkills]
 }
 
 if (!localRequests) {
-  localRequests = [...initialRequests];
+  localRequests = [...initialRequests]
 }
 
 if (!localReports) {
-  localReports = [...initialReports];
+  localReports = [...initialReports]
 }
 
 if (!localUsers || localUsers.length === 0) {
-  localUsers = [...initialUsers];
+  localUsers = [...initialUsers]
 }
 
 // ==========================================
@@ -79,54 +65,47 @@ if (!localUsers || localUsers.length === 0) {
 // ==========================================
 
 const syncStorage = () => {
-  localStorage.setItem('skills', JSON.stringify(localSkills));
-  localStorage.setItem('requests', JSON.stringify(localRequests));
-  localStorage.setItem('reports', JSON.stringify(localReports));
-  localStorage.setItem('users', JSON.stringify(localUsers));
-};
+  localStorage.setItem('skills', JSON.stringify(localSkills))
+  localStorage.setItem('requests', JSON.stringify(localRequests))
+  localStorage.setItem('reports', JSON.stringify(localReports))
+  localStorage.setItem('users', JSON.stringify(localUsers))
+}
 
 // ==========================================
 // واجهة API تجريبية مؤقتة
 // ==========================================
 
 export const mockApi = {
-
   // المستخدمون
   getUsers: async () => ({
-    data: [...localUsers]
+    data: [...localUsers],
   }),
 
   getUserById: async (id) => ({
-    data: localUsers.find(
-      user => Number(user.id) === Number(id)
-    ) || null
+    data: localUsers.find((user) => Number(user.id) === Number(id)) || null,
   }),
 
   // تحديث بيانات المستخدم
   updateUser: async (id, updatedData) => {
-    const userIndex = localUsers.findIndex(
-      user => Number(user.id) === Number(id)
-    );
+    const userIndex = localUsers.findIndex((user) => Number(user.id) === Number(id))
 
     if (userIndex === -1) {
       localUsers.push({
         id,
-        ...updatedData
-      });
+        ...updatedData,
+      })
     } else {
       localUsers[userIndex] = {
         ...localUsers[userIndex],
-        ...updatedData
-      };
+        ...updatedData,
+      }
     }
 
-    syncStorage();
+    syncStorage()
 
     return {
-      data: localUsers.find(
-        user => Number(user.id) === Number(id)
-      )
-    };
+      data: localUsers.find((user) => Number(user.id) === Number(id)),
+    }
   },
 
   // ==========================================
@@ -134,44 +113,40 @@ export const mockApi = {
   // ==========================================
 
   getSkills: async () => ({
-    data: [...localSkills]
+    data: [...localSkills],
   }),
 
   addSkill: async (skill) => {
     const newSkill = {
       ...skill,
       id: Date.now(),
-      rating: 5.0
-    };
+      rating: 5.0,
+    }
 
-    localSkills.unshift(newSkill);
-    syncStorage();
+    localSkills.unshift(newSkill)
+    syncStorage()
 
     return {
-      data: newSkill
-    };
+      data: newSkill,
+    }
   },
 
   deleteSkill: async (id) => {
-    const skillExists = localSkills.some(
-      skill => String(skill.id) === String(id)
-    );
+    const skillExists = localSkills.some((skill) => String(skill.id) === String(id))
 
     if (!skillExists) {
-      throw new Error('المهارة غير موجودة');
+      throw new Error('المهارة غير موجودة')
     }
 
-    localSkills = localSkills.filter(
-      skill => String(skill.id) !== String(id)
-    );
+    localSkills = localSkills.filter((skill) => String(skill.id) !== String(id))
 
-    syncStorage();
+    syncStorage()
 
     return {
       data: {
-        success: true
-      }
-    };
+        success: true,
+      },
+    }
   },
 
   // ==========================================
@@ -179,7 +154,7 @@ export const mockApi = {
   // ==========================================
 
   getRequests: async () => ({
-    data: [...localRequests]
+    data: [...localRequests],
   }),
 
   createRequest: async (reqData) => {
@@ -187,31 +162,29 @@ export const mockApi = {
       ...reqData,
       id: Date.now(),
       status: 'pending',
-      date: new Date().toLocaleDateString('ar-EG')
-    };
+      date: new Date().toLocaleDateString('ar-EG'),
+    }
 
-    localRequests.unshift(newReq);
-    syncStorage();
+    localRequests.unshift(newReq)
+    syncStorage()
 
     return {
-      data: newReq
-    };
+      data: newReq,
+    }
   },
 
   updateRequestStatus: async (id, status) => {
-    const req = localRequests.find(
-      r => String(r.id) === String(id)
-    );
+    const req = localRequests.find((r) => String(r.id) === String(id))
 
     if (req) {
-      req.status = status;
+      req.status = status
     }
 
-    syncStorage();
+    syncStorage()
 
     return {
-      data: req
-    };
+      data: req,
+    }
   },
 
   // ==========================================
@@ -219,40 +192,38 @@ export const mockApi = {
   // ==========================================
 
   getReports: async () => ({
-    data: [...localReports]
+    data: [...localReports],
   }),
 
   addReport: async (report) => {
     const newRep = {
       ...report,
-      id: Date.now()
-    };
+      id: Date.now(),
+    }
 
-    localReports.push(newRep);
-    syncStorage();
+    localReports.push(newRep)
+    syncStorage()
 
     return {
-      data: newRep
-    };
+      data: newRep,
+    }
   },
 
   dismissReport: async (id) => {
-    localReports = localReports.filter(
-      r => String(r.id) !== String(id)
-    );
+    localReports = localReports.filter((r) => String(r.id) !== String(id))
 
-    syncStorage();
+    syncStorage()
 
     return {
       data: {
-        success: true
-      }
-    };
-  }
-};
+        success: true,
+      },
+    }
+  },
+}
 
 // ==========================================
 // تصدير Axios
 // ==========================================
 
-export default apiClient;
+export default apiClient
