@@ -1,8 +1,6 @@
-
 <template>
   <div class="conversation-page" dir="rtl">
     <div class="conversation-card">
-
       <!-- Header -->
       <header class="chat-header">
         <div class="header-decoration"></div>
@@ -24,11 +22,7 @@
           </div>
         </div>
 
-        <router-link
-          to="/requests"
-          class="back-link"
-          @click="messagesStore.closeConversation()"
-        >
+        <router-link to="/requests" class="back-link" @click="messagesStore.closeConversation()">
           <span>العودة للطلبات</span>
           <span class="back-arrow">←</span>
         </router-link>
@@ -36,57 +30,43 @@
 
       <!-- Messages -->
       <main ref="messagesContainer" class="messages-area">
-
         <div v-if="messagesStore.loading" class="state-message">
           <div class="loader"></div>
           <p>جاري تحميل المحادثة...</p>
         </div>
 
-        <div
-          v-else-if="messagesStore.activeMessages.length === 0"
-          class="state-message"
-        >
+        <div v-else-if="messagesStore.activeMessages.length === 0" class="state-message">
           <div class="empty-icon">✉</div>
           <h3>ابدأ المحادثة</h3>
           <p>كل تبادل للمعرفة يبدأ بخطوة بسيطة.</p>
         </div>
 
         <div v-else class="messages-list">
-
           <div
             v-for="message in messagesStore.activeMessages"
             :key="message.id"
             class="message-row"
-            :class="String(message.senderId) === String(authStore.user?.id)
-              ? 'mine'
-              : 'theirs'"
+            :class="String(message.senderId) === String(authStore.user?.id) ? 'mine' : 'theirs'"
           >
             <div
               class="message-bubble"
-              :class="String(message.senderId) === String(authStore.user?.id)
-                ? 'mine-bubble'
-                : 'theirs-bubble'"
+              :class="
+                String(message.senderId) === String(authStore.user?.id)
+                  ? 'mine-bubble'
+                  : 'theirs-bubble'
+              "
             >
               <p class="sender-name">
                 {{ message.senderName }}
               </p>
 
-              <p
-                v-if="message.content"
-                class="message-text"
-              >
+              <p v-if="message.content" class="message-text">
                 {{ message.content }}
               </p>
 
               <!-- Attachments -->
-              <div
-                v-if="message.attachments?.length"
-                class="attachments-list"
-              >
-                <div
-                  v-for="file in message.attachments"
-                  :key="file.id || file.name"
-                >
+              <div v-if="message.attachments?.length" class="attachments-list">
+                <div v-for="file in message.attachments" :key="file.id || file.name">
                   <a
                     v-if="file.type?.startsWith('image/')"
                     :href="file.url || file.data"
@@ -94,10 +74,7 @@
                     rel="noopener noreferrer"
                     class="image-attachment"
                   >
-                    <img
-                      :src="file.url || file.data"
-                      :alt="file.name"
-                    />
+                    <img :src="file.url || file.data" :alt="file.name" />
                     <span>{{ file.name }}</span>
                   </a>
 
@@ -124,41 +101,25 @@
               </div>
             </div>
           </div>
-
         </div>
       </main>
 
       <!-- Selected files -->
-      <section
-        v-if="selectedFiles.length"
-        class="selected-files"
-      >
+      <section v-if="selectedFiles.length" class="selected-files">
         <div class="selected-header">
           <p>
             المرفقات المحددة
             <span class="files-count">{{ selectedFiles.length }}</span>
           </p>
 
-          <button
-            type="button"
-            @click="selectedFiles = []"
-            :disabled="messagesStore.sending"
-          >
+          <button type="button" @click="selectedFiles = []" :disabled="messagesStore.sending">
             إزالة الكل
           </button>
         </div>
 
         <div class="selected-list">
-          <div
-            v-for="(file, index) in selectedFiles"
-            :key="index"
-            class="selected-file"
-          >
-            <img
-              v-if="file.preview"
-              :src="file.preview"
-              alt="معاينة الملف"
-            />
+          <div v-for="(file, index) in selectedFiles" :key="index" class="selected-file">
+            <img v-if="file.preview" :src="file.preview" alt="معاينة الملف" />
 
             <div v-else class="file-placeholder">FILE</div>
 
@@ -182,7 +143,6 @@
       <!-- Composer -->
       <form @submit.prevent="send" class="composer-wrapper">
         <div class="message-composer">
-
           <label
             class="attach-button"
             title="إرفاق ملف"
@@ -211,7 +171,11 @@
           <button
             type="submit"
             class="send-button"
-            :disabled="isReadingFiles || messagesStore.sending || (!newMessage.trim() && selectedFiles.length === 0)"
+            :disabled="
+              isReadingFiles ||
+              messagesStore.sending ||
+              (!newMessage.trim() && selectedFiles.length === 0)
+            "
           >
             <span v-if="messagesStore.sending">...</span>
             <template v-else>
@@ -219,82 +183,71 @@
               <span class="send-icon">➤</span>
             </template>
           </button>
-
         </div>
 
-        <p class="composer-note">
-          يمكنك إرفاق حتى 5 ملفات، بحجم أقصى 2 ميجابايت للملف الواحد.
-        </p>
+        <p class="composer-note">يمكنك إرفاق حتى 5 ملفات، بحجم أقصى 2 ميجابايت للملف الواحد.</p>
       </form>
-
     </div>
   </div>
 </template>
 
 <script setup>
-import {
-  ref,
-  computed,
-  onMounted,
-  onBeforeUnmount,
-  nextTick,
-  watch
-} from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 
-import { useRoute, useRouter } from 'vue-router';
-import { useMessagesStore } from '../stores/messages';
-import { useAuthStore } from '../stores/auth';
-import { useUiStore } from '../stores/ui';
+import { useRoute, useRouter } from 'vue-router'
+import { useMessagesStore } from '../stores/messages'
+import { useAuthStore } from '../stores/auth'
+import { useUiStore } from '../stores/ui'
 
-const route = useRoute();
-const router = useRouter();
+const route = useRoute()
+const router = useRouter()
 
-const messagesStore = useMessagesStore();
-const authStore = useAuthStore();
-const uiStore = useUiStore();
+const messagesStore = useMessagesStore()
+const authStore = useAuthStore()
+const uiStore = useUiStore()
 
-const newMessage = ref('');
-const selectedFiles = ref([]);
-const isReadingFiles = ref(false);
+const newMessage = ref('')
+const selectedFiles = ref([])
+const isReadingFiles = ref(false)
 
-const fileInput = ref(null);
-const messagesContainer = ref(null);
-const conversationRequest = ref(null);
+const fileInput = ref(null)
+const messagesContainer = ref(null)
+const conversationRequest = ref(null)
 
-const MAX_FILE_SIZE = 2 * 1024 * 1024;
-const MAX_FILES = 5;
+const MAX_FILE_SIZE = 2 * 1024 * 1024
+const MAX_FILES = 5
 
 const otherUserName = computed(() => {
-  const request = conversationRequest.value;
+  const request = conversationRequest.value
 
-  if (!request) return '';
+  if (!request) return ''
 
   return String(request.senderId) === String(authStore.user?.id)
     ? request.receiverName
-    : request.senderName;
-});
+    : request.senderName
+})
 
 const formatTime = (date) => {
-  if (!date) return '';
+  if (!date) return ''
 
   return new Date(date).toLocaleString('ar', {
     dateStyle: 'short',
-    timeStyle: 'short'
-  });
-};
+    timeStyle: 'short',
+  })
+}
 
 const formatSize = (size) => {
-  if (!size) return '0 كيلوبايت';
+  if (!size) return '0 كيلوبايت'
 
   return size < 1024 * 1024
     ? `${(size / 1024).toFixed(1)} كيلوبايت`
-    : `${(size / (1024 * 1024)).toFixed(2)} ميجابايت`;
-};
+    : `${(size / (1024 * 1024)).toFixed(2)} ميجابايت`
+}
 
 // Read file for preview
 const readFile = (file) => {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
+    const reader = new FileReader()
 
     reader.onload = () => {
       resolve({
@@ -302,176 +255,154 @@ const readFile = (file) => {
         name: file.name,
         type: file.type,
         size: file.size,
-        preview: file.type.startsWith('image/')
-          ? reader.result
-          : null
-      });
-    };
+        preview: file.type.startsWith('image/') ? reader.result : null,
+      })
+    }
 
     reader.onerror = () => {
-      reject(new Error(`تعذرت قراءة الملف ${file.name}`));
-    };
+      reject(new Error(`تعذرت قراءة الملف ${file.name}`))
+    }
 
-    reader.readAsDataURL(file);
-  });
-};
+    reader.readAsDataURL(file)
+  })
+}
 
 // Handle file selection
 const handleFiles = async (event) => {
-  const files = Array.from(event.target.files || []);
+  const files = Array.from(event.target.files || [])
 
-  event.target.value = '';
+  event.target.value = ''
 
   if (selectedFiles.value.length + files.length > MAX_FILES) {
-    uiStore.showToast('يمكن إرفاق 5 ملفات كحد أقصى.', 'error');
-    return;
+    uiStore.showToast('يمكن إرفاق 5 ملفات كحد أقصى.', 'error')
+    return
   }
 
-  const validFiles = files.filter(file => {
+  const validFiles = files.filter((file) => {
     const allowed =
       ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
-      /\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt)$/i.test(file.name);
+      /\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt)$/i.test(file.name)
 
     if (!allowed) {
-      uiStore.showToast(`نوع الملف ${file.name} غير مدعوم.`, 'error');
-      return false;
+      uiStore.showToast(`نوع الملف ${file.name} غير مدعوم.`, 'error')
+      return false
     }
 
     if (file.size > MAX_FILE_SIZE) {
-      uiStore.showToast(
-        `حجم الملف ${file.name} أكبر من 2 ميجابايت.`,
-        'error'
-      );
-      return false;
+      uiStore.showToast(`حجم الملف ${file.name} أكبر من 2 ميجابايت.`, 'error')
+      return false
     }
 
-    return true;
-  });
+    return true
+  })
 
-  if (!validFiles.length) return;
+  if (!validFiles.length) return
 
-  isReadingFiles.value = true;
+  isReadingFiles.value = true
 
   try {
-    const attachments = await Promise.all(
-      validFiles.map(file => readFile(file))
-    );
+    const attachments = await Promise.all(validFiles.map((file) => readFile(file)))
 
-    selectedFiles.value.push(...attachments);
+    selectedFiles.value.push(...attachments)
 
-    uiStore.showToast('تم تجهيز المرفقات بنجاح.', 'success');
+    uiStore.showToast('تم تجهيز المرفقات بنجاح.', 'success')
   } catch (error) {
-    uiStore.showToast(error.message, 'error');
+    uiStore.showToast(error.message, 'error')
   } finally {
-    isReadingFiles.value = false;
+    isReadingFiles.value = false
   }
-};
+}
 
 const removeFile = (index) => {
-  selectedFiles.value.splice(index, 1);
-};
+  selectedFiles.value.splice(index, 1)
+}
 
 // Scroll to latest message
 const scrollToBottom = async (smooth = false) => {
-  await nextTick();
+  await nextTick()
 
-  if (!messagesContainer.value) return;
+  if (!messagesContainer.value) return
 
-  const container = messagesContainer.value;
+  const container = messagesContainer.value
 
   container.scrollTo({
     top: container.scrollHeight,
-    behavior: smooth ? 'smooth' : 'auto'
-  });
-};
+    behavior: smooth ? 'smooth' : 'auto',
+  })
+}
 
 // Watch new messages
 watch(
   () => messagesStore.activeMessages.length,
   async (newLength, oldLength) => {
     if (newLength > oldLength) {
-      await scrollToBottom(true);
+      await scrollToBottom(true)
     }
   },
-  { flush: 'post' }
-);
+  { flush: 'post' },
+)
 
 // Send message
 const send = async () => {
-  if (isReadingFiles.value || messagesStore.sending) return;
+  if (isReadingFiles.value || messagesStore.sending) return
 
-  const text = newMessage.value.trim();
+  const text = newMessage.value.trim()
 
-  if (!text && selectedFiles.value.length === 0) return;
+  if (!text && selectedFiles.value.length === 0) return
 
   try {
-    const attachments = selectedFiles.value.map(item => item.file);
+    const attachments = selectedFiles.value.map((item) => item.file)
 
-    await messagesStore.sendMessage(
-      route.params.requestId,
-      text,
-      attachments
-    );
+    await messagesStore.sendMessage(route.params.requestId, text, attachments)
 
-    newMessage.value = '';
-    selectedFiles.value = [];
+    newMessage.value = ''
+    selectedFiles.value = []
 
-    await scrollToBottom(true);
+    await scrollToBottom(true)
 
-    uiStore.showToast('تم إرسال الرسالة بنجاح.', 'success');
+    uiStore.showToast('تم إرسال الرسالة بنجاح.', 'success')
   } catch (error) {
-    uiStore.showToast(
-      error.message || 'تعذر إرسال الرسالة.',
-      'error'
-    );
+    uiStore.showToast(error.message || 'تعذر إرسال الرسالة.', 'error')
   }
-};
+}
 
 // Open conversation
 onMounted(async () => {
   try {
-    conversationRequest.value = await messagesStore.openConversation(
-      route.params.requestId
-    );
+    conversationRequest.value = await messagesStore.openConversation(route.params.requestId)
 
-    await nextTick();
-    await scrollToBottom(false);
-
+    await nextTick()
+    await scrollToBottom(false)
   } catch (error) {
-    uiStore.showToast(
-      error.message || 'تعذر فتح المحادثة.',
-      'error'
-    );
+    uiStore.showToast(error.message || 'تعذر فتح المحادثة.', 'error')
 
-    router.replace('/requests');
+    router.replace('/requests')
   }
-});
+})
 
 // Close conversation
 onBeforeUnmount(() => {
-  messagesStore.closeConversation();
-});
+  messagesStore.closeConversation()
+})
 </script>
-
 <style scoped>
 .conversation-page {
   min-height: 80vh;
   padding: 35px 18px;
   background:
-    radial-gradient(circle at 10% 10%, rgba(65, 125, 190, 0.07), transparent 27%),
-    radial-gradient(circle at 90% 90%, rgba(85, 145, 210, 0.06), transparent 25%),
-    #f3f6fb;
-  color: #263b55;
+    radial-gradient(circle at 10% 10%, rgba(166, 124, 98, 0.1), transparent 27%),
+    radial-gradient(circle at 90% 90%, rgba(200, 173, 145, 0.12), transparent 25%), #f7f1e9;
+  color: #4b3428;
 }
 
 .conversation-card {
   max-width: 1050px;
   margin: 0 auto;
   background: #fff;
-  border: 1px solid #e5ebf3;
+  border: 1px solid #e6d5c3;
   border-radius: 22px;
   overflow: hidden;
-  box-shadow: 0 14px 45px rgba(37, 70, 110, 0.09);
+  box-shadow: 0 14px 45px rgba(75, 52, 40, 0.09);
 }
 
 /* Header */
@@ -482,8 +413,8 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 16px;
   padding: 23px 28px;
-  background: linear-gradient(115deg, #fff 15%, #f1f6fd 100%);
-  border-bottom: 1px solid #e9eef5;
+  background: linear-gradient(115deg, #fff 15%, #f7f1e9 100%);
+  border-bottom: 1px solid #e6d5c3;
   overflow: hidden;
 }
 
@@ -493,7 +424,7 @@ onBeforeUnmount(() => {
   top: -65px;
   width: 180px;
   height: 180px;
-  border: 25px solid rgba(67, 121, 181, 0.045);
+  border: 25px solid rgba(166, 124, 98, 0.08);
   border-radius: 50%;
   pointer-events: none;
 }
@@ -515,14 +446,14 @@ onBeforeUnmount(() => {
   width: 53px;
   height: 53px;
   border-radius: 18px;
-  background: linear-gradient(145deg, #477fb9, #285783);
+  background: linear-gradient(145deg, #a67c62, #4b3428);
   color: white;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 21px;
   font-weight: 800;
-  box-shadow: 0 5px 13px rgba(49, 95, 149, 0.2);
+  box-shadow: 0 5px 13px rgba(75, 52, 40, 0.2);
 }
 
 .online-indicator {
@@ -539,7 +470,7 @@ onBeforeUnmount(() => {
 .user-details h1 {
   font-size: 16px;
   font-weight: 800;
-  color: #263e59;
+  color: #4b3428;
 }
 
 .user-details p {
@@ -547,7 +478,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 7px;
   font-size: 11px;
-  color: #8796a9;
+  color: #8a7463;
   margin-top: 6px;
 }
 
@@ -555,7 +486,7 @@ onBeforeUnmount(() => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #477fb9;
+  background: #a67c62;
 }
 
 .back-link {
@@ -564,20 +495,20 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 10px;
   padding: 10px 15px;
-  border: 1px solid #e0e8f2;
+  border: 1px solid #e6d5c3;
   border-radius: 11px;
-  background: rgba(255,255,255,0.8);
+  background: rgba(255, 255, 255, 0.8);
   font-size: 11px;
-  color: #526e8d;
+  color: #795548;
   font-weight: 700;
   transition: all 0.25s;
   white-space: nowrap;
 }
 
 .back-link:hover {
-  background: #315f95;
+  background: #4b3428;
   color: #fff;
-  border-color: #315f95;
+  border-color: #4b3428;
   transform: translateX(-3px);
 }
 
@@ -593,8 +524,7 @@ onBeforeUnmount(() => {
   overflow-y: auto;
   padding: 30px;
   background:
-    radial-gradient(circle at 20% 25%, rgba(68, 126, 188, 0.035) 0 2px, transparent 3px),
-    #f8fafd;
+    radial-gradient(circle at 20% 25%, rgba(166, 124, 98, 0.06) 0 2px, transparent 3px), #f7f1e9;
   background-size: 30px 30px;
   scroll-behavior: smooth;
 }
@@ -604,12 +534,12 @@ onBeforeUnmount(() => {
 }
 
 .messages-area::-webkit-scrollbar-thumb {
-  background: #d5dfeb;
+  background: #c8ad91;
   border-radius: 10px;
 }
 
 .messages-area::-webkit-scrollbar-thumb:hover {
-  background: #aebfd2;
+  background: #a67c62;
 }
 
 .messages-list {
@@ -649,19 +579,19 @@ onBeforeUnmount(() => {
   padding: 13px 17px 10px;
   border-radius: 18px;
   overflow-wrap: anywhere;
-  box-shadow: 0 3px 10px rgba(40, 65, 95, 0.055);
+  box-shadow: 0 3px 10px rgba(75, 52, 40, 0.06);
 }
 
 .mine-bubble {
-  background: linear-gradient(140deg, #477fb9, #315f95);
+  background: linear-gradient(140deg, #795548, #4b3428);
   color: #fff;
   border-bottom-right-radius: 5px;
 }
 
 .theirs-bubble {
   background: #fff;
-  color: #344a63;
-  border: 1px solid #e9eef5;
+  color: #4b3428;
+  border: 1px solid #e6d5c3;
   border-bottom-left-radius: 5px;
 }
 
@@ -704,7 +634,7 @@ onBeforeUnmount(() => {
   max-height: 260px;
   object-fit: contain;
   border-radius: 12px;
-  border: 1px solid rgba(255,255,255,0.2);
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .image-attachment span {
@@ -725,7 +655,7 @@ onBeforeUnmount(() => {
 }
 
 .theirs-bubble .file-attachment {
-  background: #f0f5fa;
+  background: #f7f1e9;
 }
 
 .file-attachment:hover {
@@ -745,8 +675,8 @@ onBeforeUnmount(() => {
 }
 
 .theirs-bubble .file-icon {
-  background: #dce9f6;
-  color: #315f95;
+  background: #e6d5c3;
+  color: #4b3428;
 }
 
 .file-info {
@@ -774,11 +704,11 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   text-align: center;
-  color: #8c9aab;
+  color: #8a7463;
 }
 
 .state-message h3 {
-  color: #344c68;
+  color: #4b3428;
   font-size: 16px;
   font-weight: 800;
   margin-top: 15px;
@@ -793,32 +723,34 @@ onBeforeUnmount(() => {
   width: 66px;
   height: 66px;
   border-radius: 21px;
-  background: #eaf1fa;
-  color: #3973aa;
+  background: #e6d5c3;
+  color: #795548;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 27px;
-  box-shadow: 0 7px 18px rgba(49, 95, 149, 0.08);
+  box-shadow: 0 7px 18px rgba(75, 52, 40, 0.08);
 }
 
 .loader {
   width: 30px;
   height: 30px;
-  border: 3px solid #e4ebf3;
-  border-top-color: #3973aa;
+  border: 3px solid #e6d5c3;
+  border-top-color: #795548;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* Selected files */
 .selected-files {
   padding: 16px 25px;
-  border-top: 1px solid #e9eef5;
+  border-top: 1px solid #e6d5c3;
   background: #fff;
 }
 
@@ -832,7 +764,7 @@ onBeforeUnmount(() => {
 .selected-header p {
   font-size: 12px;
   font-weight: 800;
-  color: #344b65;
+  color: #4b3428;
 }
 
 .files-count {
@@ -843,8 +775,8 @@ onBeforeUnmount(() => {
   height: 20px;
   margin-right: 5px;
   border-radius: 50%;
-  background: #eaf1fa;
-  color: #315f95;
+  background: #e6d5c3;
+  color: #4b3428;
   font-size: 10px;
 }
 
@@ -864,8 +796,8 @@ onBeforeUnmount(() => {
   position: relative;
   width: 120px;
   padding: 8px;
-  background: #f8fafd;
-  border: 1px solid #e6edf5;
+  background: #f7f1e9;
+  border: 1px solid #e6d5c3;
   border-radius: 12px;
 }
 
@@ -881,8 +813,8 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #eaf0f7;
-  color: #547493;
+  background: #e6d5c3;
+  color: #795548;
   font-size: 11px;
   font-weight: 800;
 }
@@ -900,11 +832,11 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #40556e;
+  color: #4b3428;
 }
 
 .selected-file-info small {
-  color: #929dad;
+  color: #8a7463;
   font-size: 9px;
 }
 
@@ -919,13 +851,13 @@ onBeforeUnmount(() => {
   color: #c65d68;
   border: 1px solid #eadada;
   font-size: 16px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 
 /* Composer */
 .composer-wrapper {
   padding: 17px 23px 13px;
-  border-top: 1px solid #e9eef5;
+  border-top: 1px solid #e6d5c3;
   background: #fff;
 }
 
@@ -938,13 +870,13 @@ onBeforeUnmount(() => {
 .attach-button {
   width: 46px;
   height: 46px;
-  border: 1px solid #e3eaf2;
+  border: 1px solid #e6d5c3;
   border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #527392;
-  background: #f7f9fc;
+  color: #795548;
+  background: #f7f1e9;
   cursor: pointer;
   font-size: 25px;
   transition: all 0.25s;
@@ -952,9 +884,9 @@ onBeforeUnmount(() => {
 }
 
 .attach-button:hover {
-  background: #eaf1fa;
-  color: #315f95;
-  border-color: #c9d9eb;
+  background: #e6d5c3;
+  color: #4b3428;
+  border-color: #c8ad91;
   transform: translateY(-2px);
 }
 
@@ -967,24 +899,24 @@ onBeforeUnmount(() => {
   height: 48px;
   flex: 1;
   min-width: 0;
-  background: #f7f9fc;
-  border: 1px solid #e9eef5;
+  background: #f7f1e9;
+  border: 1px solid #e6d5c3;
   border-radius: 14px;
   padding: 0 17px;
   outline: none;
   font-size: 12px;
-  color: #344a63;
+  color: #4b3428;
   transition: all 0.25s;
 }
 
 .message-input:focus {
-  border-color: #9bb9da;
+  border-color: #a67c62;
   background: #fff;
-  box-shadow: 0 0 0 3px rgba(59, 113, 170, 0.08);
+  box-shadow: 0 0 0 3px rgba(166, 124, 98, 0.12);
 }
 
 .message-input::placeholder {
-  color: #9ba9b9;
+  color: #8a7463;
 }
 
 .send-button {
@@ -992,7 +924,7 @@ onBeforeUnmount(() => {
   min-width: 105px;
   padding: 0 17px;
   border-radius: 14px;
-  background: linear-gradient(135deg, #477fb9, #315f95);
+  background: linear-gradient(135deg, #795548, #4b3428);
   color: #fff;
   display: flex;
   align-items: center;
@@ -1000,15 +932,15 @@ onBeforeUnmount(() => {
   gap: 9px;
   font-size: 12px;
   font-weight: 800;
-  box-shadow: 0 5px 13px rgba(49, 95, 149, 0.19);
+  box-shadow: 0 5px 13px rgba(75, 52, 40, 0.19);
   transition: all 0.25s;
   flex-shrink: 0;
 }
 
 .send-button:hover:not(:disabled) {
-  background: linear-gradient(135deg, #376da8, #244e7c);
+  background: linear-gradient(135deg, #684638, #38251d);
   transform: translateY(-2px);
-  box-shadow: 0 7px 17px rgba(49, 95, 149, 0.25);
+  box-shadow: 0 7px 17px rgba(75, 52, 40, 0.25);
 }
 
 .send-button:disabled {
@@ -1025,7 +957,7 @@ onBeforeUnmount(() => {
   padding-top: 11px;
   text-align: center;
   font-size: 10px;
-  color: #9aa8b8;
+  color: #8a7463;
 }
 
 /* Responsive */

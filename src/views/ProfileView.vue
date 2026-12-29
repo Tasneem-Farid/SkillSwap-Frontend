@@ -1,263 +1,249 @@
 <script setup>
+import { ref, computed, onMounted, watch } from 'vue'
+import { useRoute, RouterLink } from 'vue-router'
+import { mockApi, default as apiClient } from '../api/axios'
+import { useSkillsStore } from '../stores/skills'
+import { useAuthStore } from '../stores/auth'
+import { useUiStore } from '../stores/ui'
 
-import { ref, computed, onMounted, watch } from 'vue';
-import { useRoute, RouterLink } from 'vue-router';
-import { mockApi, default as apiClient } from '../api/axios';
-import { useSkillsStore } from '../stores/skills';
-import { useAuthStore } from '../stores/auth';
-import { useUiStore } from '../stores/ui';
+const route = useRoute()
+const skillsStore = useSkillsStore()
+const authStore = useAuthStore()
+const uiStore = useUiStore()
 
-const route = useRoute();
-const skillsStore = useSkillsStore();
-const authStore = useAuthStore();
-const uiStore = useUiStore();
+const profileUser = ref(null)
+const loading = ref(true)
+const editing = ref(false)
+const saving = ref(false)
 
-const profileUser = ref(null);
-const loading = ref(true);
-const editing = ref(false);
-const saving = ref(false);
-
-const selectedImage = ref(null);
-const imagePreview = ref('');
+const selectedImage = ref(null)
+const imagePreview = ref('')
 
 const editForm = ref({
   name: '',
   bio: '',
-  desiredSkillsText: ''
-});
+  desiredSkillsText: '',
+})
 
-const isMyProfile = computed(() =>
-  String(authStore.user?.id) === String(profileUser.value?.id)
-);
+const isMyProfile = computed(() => String(authStore.user?.id) === String(profileUser.value?.id))
 
 const userSkills = computed(() => {
-  const profileId = profileUser.value?.id;
+  const profileId = profileUser.value?.id
 
-  return skillsStore.skills.filter(skill => {
-    if (profileId == null) return false;
+  return skillsStore.skills.filter((skill) => {
+    if (profileId == null) return false
 
     if (skill.userId != null) {
-      return String(skill.userId) === String(profileId);
+      return String(skill.userId) === String(profileId)
     }
 
     if (skill.user_id != null) {
-      return String(skill.user_id) === String(profileId);
+      return String(skill.user_id) === String(profileId)
     }
 
-    return skill.userName === profileUser.value?.name;
-  });
-});
+    return skill.userName === profileUser.value?.name
+  })
+})
 
 // تحويل مسار الصورة إلى رابط قابل للعرض
 const getImageUrl = (image) => {
-  if (!image) return 'https://i.pravatar.cc/150?img=68';
+  if (!image) return 'https://i.pravatar.cc/150?img=68'
 
   if (image.startsWith('http://') || image.startsWith('https://')) {
-    return image;
+    return image
   }
 
-  return `http://localhost:8000/storage/${image}`;
-};
+  return `http://localhost:8000/storage/${image}`
+}
 
 // تحميل الملف الشخصي
 
 // تحميل الملف الشخصي
 const loadProfile = async () => {
-  loading.value = true;
+  loading.value = true
 
   try {
-    const profileId = route.params.id;
-    const loggedInUser = authStore.user;
+    const profileId = route.params.id
+    const loggedInUser = authStore.user
 
-    if (
-      loggedInUser &&
-      String(loggedInUser.id) === String(profileId)
-    ) {
-      const localResponse = await mockApi.getUserById(profileId);
-      const localUser = localResponse.data || {};
+    if (loggedInUser && String(loggedInUser.id) === String(profileId)) {
+      const localResponse = await mockApi.getUserById(profileId)
+      const localUser = localResponse.data || {}
 
       profileUser.value = {
         ...localUser,
         ...loggedInUser,
         desiredSkills: localUser.desiredSkills || [],
-        image: getImageUrl(loggedInUser.image)
-      };
+        image: getImageUrl(loggedInUser.image),
+      }
     } else {
-      const response = await mockApi.getUserById(profileId);
-      profileUser.value = response.data;
+      const response = await mockApi.getUserById(profileId)
+      profileUser.value = response.data
     }
 
-    await skillsStore.fetchSkills();
-
+    await skillsStore.fetchSkills()
   } catch (error) {
-    console.error('حدث خطأ أثناء تحميل الملف الشخصي:', error);
-    profileUser.value = null;
-
+    console.error('حدث خطأ أثناء تحميل الملف الشخصي:', error)
+    profileUser.value = null
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-};
+}
 // بدء تعديل الملف الشخصي
 const startEditing = () => {
   editForm.value = {
     name: profileUser.value.name || '',
     bio: profileUser.value.bio || '',
-    desiredSkillsText: (profileUser.value.desiredSkills || []).join('، ')
-  };
+    desiredSkillsText: (profileUser.value.desiredSkills || []).join('، '),
+  }
 
-  selectedImage.value = null;
-  imagePreview.value = getImageUrl(profileUser.value.image);
-  editing.value = true;
-};
+  selectedImage.value = null
+  imagePreview.value = getImageUrl(profileUser.value.image)
+  editing.value = true
+}
 
 // اختيار صورة من الجهاز
 const handleImageChange = (event) => {
-  const file = event.target.files?.[0];
+  const file = event.target.files?.[0]
 
-  if (!file) return;
+  if (!file) return
 
-  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
 
   if (!allowedTypes.includes(file.type)) {
-    uiStore.showToast('اختاري صورة بصيغة JPG أو PNG أو WEBP', 'error');
-    event.target.value = '';
-    return;
+    uiStore.showToast('اختاري صورة بصيغة JPG أو PNG أو WEBP', 'error')
+    event.target.value = ''
+    return
   }
 
   if (file.size > 2 * 1024 * 1024) {
-    uiStore.showToast('حجم الصورة يجب ألا يتجاوز 2 ميجابايت', 'error');
-    event.target.value = '';
-    return;
+    uiStore.showToast('حجم الصورة يجب ألا يتجاوز 2 ميجابايت', 'error')
+    event.target.value = ''
+    return
   }
 
-  selectedImage.value = file;
+  selectedImage.value = file
 
   if (imagePreview.value.startsWith('blob:')) {
-    URL.revokeObjectURL(imagePreview.value);
+    URL.revokeObjectURL(imagePreview.value)
   }
 
-  imagePreview.value = URL.createObjectURL(file);
-};
+  imagePreview.value = URL.createObjectURL(file)
+}
 
 // إلغاء التعديل
 const cancelEditing = () => {
   if (imagePreview.value.startsWith('blob:')) {
-    URL.revokeObjectURL(imagePreview.value);
+    URL.revokeObjectURL(imagePreview.value)
   }
 
-  selectedImage.value = null;
-  imagePreview.value = '';
-  editing.value = false;
-};
+  selectedImage.value = null
+  imagePreview.value = ''
+  editing.value = false
+}
 
 // حفظ التعديلات
 
 const saveProfile = async () => {
-  if (!isMyProfile.value || !profileUser.value) return;
+  if (!isMyProfile.value || !profileUser.value) return
 
   if (!editForm.value.name.trim()) {
-    uiStore.showToast('يرجى إدخال الاسم', 'error');
-    return;
+    uiStore.showToast('يرجى إدخال الاسم', 'error')
+    return
   }
 
-  saving.value = true;
+  saving.value = true
 
   try {
-    const formData = new FormData();
+    const formData = new FormData()
 
-    formData.append('name', editForm.value.name.trim());
-    formData.append('bio', editForm.value.bio || '');
+    formData.append('name', editForm.value.name.trim())
+    formData.append('bio', editForm.value.bio || '')
 
     const desiredSkills = editForm.value.desiredSkillsText
       .split(/[،,]/)
-      .map(skill => skill.trim())
-      .filter(Boolean);
+      .map((skill) => skill.trim())
+      .filter(Boolean)
 
     desiredSkills.forEach((skill, index) => {
-      formData.append(`desired_skills[${index}]`, skill);
-    });
+      formData.append(`desired_skills[${index}]`, skill)
+    })
 
     if (selectedImage.value) {
-      formData.append('image', selectedImage.value);
+      formData.append('image', selectedImage.value)
     }
 
-    const response = await apiClient.post('/profile', formData);
+    const response = await apiClient.post('/profile', formData)
 
-    const backendUser = response.data.user;
+    const backendUser = response.data.user
 
     const updatedData = {
       name: backendUser.name,
       image: backendUser.image,
       bio: backendUser.bio || '',
-      desiredSkills: backendUser.desired_skills || []
-    };
+      desiredSkills: backendUser.desired_skills || [],
+    }
 
     profileUser.value = {
       ...profileUser.value,
       ...updatedData,
-      image: getImageUrl(backendUser.image)
-    };
+      image: getImageUrl(backendUser.image),
+    }
 
     authStore.user = {
       ...authStore.user,
-      ...updatedData
-    };
-
-    localStorage.setItem('user', JSON.stringify(authStore.user));
-
-    if (imagePreview.value.startsWith('blob:')) {
-      URL.revokeObjectURL(imagePreview.value);
+      ...updatedData,
     }
 
-    selectedImage.value = null;
-    imagePreview.value = '';
-    editing.value = false;
+    localStorage.setItem('user', JSON.stringify(authStore.user))
 
-    uiStore.showToast('تم تحديث الملف الشخصي بنجاح', 'success');
+    if (imagePreview.value.startsWith('blob:')) {
+      URL.revokeObjectURL(imagePreview.value)
+    }
 
+    selectedImage.value = null
+    imagePreview.value = ''
+    editing.value = false
+
+    uiStore.showToast('تم تحديث الملف الشخصي بنجاح', 'success')
   } catch (error) {
-    console.error('خطأ أثناء حفظ الملف الشخصي:', error);
+    console.error('خطأ أثناء حفظ الملف الشخصي:', error)
 
-    const message =
-      error.response?.data?.errors
-        ? Object.values(error.response.data.errors).flat()[0]
-        : error.response?.data?.message || 'تعذر حفظ التعديلات';
+    const message = error.response?.data?.errors
+      ? Object.values(error.response.data.errors).flat()[0]
+      : error.response?.data?.message || 'تعذر حفظ التعديلات'
 
-    uiStore.showToast(message, 'error');
-
+    uiStore.showToast(message, 'error')
   } finally {
-    saving.value = false;
+    saving.value = false
   }
-};
-
+}
 
 // فتح نافذة طلب التبادل
 const openExchange = (skill) => {
   if (!authStore.user) {
-    uiStore.showToast('يرجى تسجيل الدخول أولاً لإرسال طلب تبادل', 'error');
-    return;
+    uiStore.showToast('يرجى تسجيل الدخول أولاً لإرسال طلب تبادل', 'error')
+    return
   }
 
   if (String(authStore.user.id) === String(skill.userId || skill.user_id)) {
-    uiStore.showToast('لا يمكنك طلب تبادل مهارة من حسابك', 'error');
-    return;
+    uiStore.showToast('لا يمكنك طلب تبادل مهارة من حسابك', 'error')
+    return
   }
 
-  uiStore.exchangeModal.skill = skill;
-  uiStore.exchangeModal.show = true;
-};
+  uiStore.exchangeModal.skill = skill
+  uiStore.exchangeModal.show = true
+}
 
-watch(() => route.params.id, loadProfile);
-onMounted(loadProfile);
+watch(() => route.params.id, loadProfile)
+onMounted(loadProfile)
 </script>
-
 
 <template>
   <div class="profile-page min-h-screen py-10 px-4" dir="rtl">
-
     <div v-if="loading" class="max-w-5xl mx-auto py-32 text-center">
       <div class="loading-spinner mx-auto mb-4"></div>
-      <p class="text-gray-500 font-bold">جاري تحميل الملف الشخصي...</p>
+      <p class="text-[#8A7463] font-bold">جاري تحميل الملف الشخصي...</p>
     </div>
 
     <div
@@ -266,24 +252,16 @@ onMounted(loadProfile);
     >
       <div class="text-5xl mb-5">👤</div>
 
-      <h2 class="text-2xl font-extrabold text-brandDark mb-3">
-        المستخدم غير موجود
-      </h2>
+      <h2 class="text-2xl font-extrabold text-[#4B3428] mb-3">المستخدم غير موجود</h2>
 
-      <p class="text-gray-500 mb-6">
-        عذرًا، لم نتمكن من العثور على هذا الملف الشخصي.
-      </p>
+      <p class="text-[#8A7463] mb-6">عذرًا، لم نتمكن من العثور على هذا الملف الشخصي.</p>
 
-      <RouterLink to="/explore" class="main-button">
-        استكشاف المهارات
-      </RouterLink>
+      <RouterLink to="/explore" class="main-button"> استكشاف المهارات </RouterLink>
     </div>
 
     <main v-else class="max-w-5xl mx-auto space-y-6">
-
       <!-- بطاقة الملف الشخصي -->
       <section class="profile-card bg-white rounded-3xl overflow-hidden">
-
         <div class="profile-cover">
           <div class="cover-decoration cover-decoration-one"></div>
           <div class="cover-decoration cover-decoration-two"></div>
@@ -296,11 +274,8 @@ onMounted(loadProfile);
         </div>
 
         <div class="px-6 md:px-10 pb-8">
-
           <div class="profile-heading">
-
             <div class="profile-identity">
-
               <div class="profile-image-wrapper">
                 <img
                   :src="getImageUrl(profileUser.image)"
@@ -311,42 +286,31 @@ onMounted(loadProfile);
 
               <div class="profile-name">
                 <div class="flex flex-wrap items-center gap-2">
-
                   <h1>{{ profileUser.name }}</h1>
 
-                  <span
-                    v-if="profileUser.role === 'admin'"
-                    class="admin-badge"
-                  >
+                  <span v-if="profileUser.role === 'admin'" class="admin-badge">
                     ✦ مدير النظام
                   </span>
-
                 </div>
 
                 <p>
-                  {{ profileUser.role === 'admin'
-                    ? 'إدارة مجتمع SkillSwap'
-                    : 'عضو في مجتمع SkillSwap'
+                  {{
+                    profileUser.role === 'admin'
+                      ? 'إدارة مجتمع SkillSwap'
+                      : 'عضو في مجتمع SkillSwap'
                   }}
                 </p>
               </div>
-
             </div>
 
-            <button
-              v-if="isMyProfile && !editing"
-              @click="startEditing"
-              class="edit-button"
-            >
+            <button v-if="isMyProfile && !editing" @click="startEditing" class="edit-button">
               <span>✏️</span>
               تعديل الملف الشخصي
             </button>
-
           </div>
 
           <!-- إحصائيات الحساب -->
           <div class="stats-grid">
-
             <div class="stat-card">
               <span class="stat-icon">💡</span>
 
@@ -376,12 +340,10 @@ onMounted(loadProfile);
                 <p>تاريخ الانضمام</p>
               </div>
             </div>
-
           </div>
 
           <!-- تعديل الملف الشخصي -->
           <div v-if="editing" class="edit-panel">
-
             <div class="section-heading">
               <div>
                 <span class="section-kicker">ACCOUNT SETTINGS</span>
@@ -392,54 +354,47 @@ onMounted(loadProfile);
             </div>
 
             <div class="edit-fields">
-
               <div class="field-group">
                 <label>الاسم الكامل</label>
 
-                <input
-                  v-model="editForm.name"
-                  type="text"
-                  placeholder="أدخل اسمك"
-                />
+                <input v-model="editForm.name" type="text" placeholder="أدخل اسمك" />
               </div>
 
-             <div class="field-group">
-  <label>الصورة الشخصية</label>
+              <div class="field-group">
+                <label>الصورة الشخصية</label>
 
-  <div class="image-upload-area">
-    <img
-      :src="imagePreview || getImageUrl(profileUser.image)"
-      alt="معاينة الصورة الشخصية"
-      class="image-preview"
-    />
+                <div class="image-upload-area">
+                  <img
+                    :src="imagePreview || getImageUrl(profileUser.image)"
+                    alt="معاينة الصورة الشخصية"
+                    class="image-preview"
+                  />
 
-    <label for="profile-image-input" class="upload-button">
-      📷 اختيار صورة من الجهاز
-    </label>
+                  <label for="profile-image-input" class="upload-button">
+                    📷 اختيار صورة من الجهاز
+                  </label>
 
-    <input
-      id="profile-image-input"
-      type="file"
-      accept="image/jpeg,image/png,image/webp"
-      @change="handleImageChange"
-      hidden
-    />
+                  <input
+                    id="profile-image-input"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    @change="handleImageChange"
+                    hidden
+                  />
 
-    <small>
-      الصيغ المسموحة JPG وPNG وWEBP، بحد أقصى 2 ميجابايت.
-    </small>
-  </div>
-</div>
+                  <small> الصيغ المسموحة JPG وPNG وWEBP، بحد أقصى 2 ميجابايت. </small>
+                </div>
+              </div>
 
               <div class="field-group">
-  <label for="bio">النبذة التعريفية</label>
-  <textarea
-    id="bio"
-    v-model="editForm.bio"
-    placeholder="عرّف عن نفسك، وشارك اهتماماتك ومهاراتك وما تطمح إلى تعلمه..."
-    rows="4"
-  ></textarea>
-</div>
+                <label for="bio">النبذة التعريفية</label>
+                <textarea
+                  id="bio"
+                  v-model="editForm.bio"
+                  placeholder="عرّف عن نفسك، وشارك اهتماماتك ومهاراتك وما تطمح إلى تعلمه..."
+                  rows="4"
+                ></textarea>
+              </div>
 
               <div class="field-group full-width">
                 <label>المهارات التي أرغب بتعلمها</label>
@@ -452,33 +407,19 @@ onMounted(loadProfile);
 
                 <small>افصل بين المهارات باستخدام الفاصلة.</small>
               </div>
-
             </div>
 
             <div class="flex flex-wrap gap-3 mt-6">
-
-              <button
-                @click="saveProfile"
-                :disabled="saving"
-                class="main-button"
-              >
+              <button @click="saveProfile" :disabled="saving" class="main-button">
                 {{ saving ? 'جاري الحفظ...' : '✓ حفظ التعديلات' }}
               </button>
 
-              <button
-                @click="cancelEditing"
-                :disabled="saving"
-                class="cancel-button"
-              >
-                إلغاء
-              </button>
-
+              <button @click="cancelEditing" :disabled="saving" class="cancel-button">إلغاء</button>
             </div>
           </div>
 
           <!-- النبذة التعريفية -->
           <div v-else class="about-section">
-
             <div class="section-heading">
               <div>
                 <span class="section-kicker">ABOUT ME</span>
@@ -496,17 +437,13 @@ onMounted(loadProfile);
               <span>🤝 جزء من مجتمع SkillSwap</span>
               <span>نتعلم معًا وننجح معًا</span>
             </div>
-
           </div>
-
         </div>
       </section>
 
       <!-- المهارات المقدمة -->
       <section class="content-card">
-
         <div class="section-heading mb-6">
-
           <div>
             <span class="section-kicker">SKILLS OFFERED</span>
             <h2>المهارات التي يقدمها</h2>
@@ -516,27 +453,14 @@ onMounted(loadProfile);
             </p>
           </div>
 
-          <span class="count-badge">
-            {{ userSkills.length }} مهارة
-          </span>
-
+          <span class="count-badge"> {{ userSkills.length }} مهارة </span>
         </div>
 
-        <div
-          v-if="userSkills.length"
-          class="grid grid-cols-1 md:grid-cols-2 gap-4"
-        >
-
-          <article
-            v-for="skill in userSkills"
-            :key="skill.id"
-            class="skill-card"
-          >
-
+        <div v-if="userSkills.length" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <article v-for="skill in userSkills" :key="skill.id" class="skill-card">
             <div class="skill-card-icon">✧</div>
 
             <div class="flex-1">
-
               <h3>{{ skill.title }}</h3>
               <p>{{ skill.description }}</p>
 
@@ -554,17 +478,11 @@ onMounted(loadProfile);
                 🎯 يرغب بتعلم: {{ skill.wantedSkill }}
               </p>
 
-              <button
-                v-if="!isMyProfile"
-                @click="openExchange(skill)"
-                class="exchange-button"
-              >
+              <button v-if="!isMyProfile" @click="openExchange(skill)" class="exchange-button">
                 🤝 طلب تبادل
               </button>
-
             </div>
           </article>
-
         </div>
 
         <div v-else class="empty-state">
@@ -572,32 +490,22 @@ onMounted(loadProfile);
           <h3>لا توجد مهارات مضافة حتى الآن</h3>
           <p>ستظهر هنا المهارات التي يشاركها المستخدم مع المجتمع.</p>
         </div>
-
       </section>
 
       <!-- المهارات المطلوبة -->
       <section class="content-card">
-
         <div class="section-heading mb-6">
-
           <div>
             <span class="section-kicker">WANTED SKILLS</span>
             <h2>المهارات التي يرغب بتعلمها</h2>
 
-            <p class="section-description">
-              المجالات التي يطمح المستخدم إلى تطوير معرفته فيها
-            </p>
+            <p class="section-description">المجالات التي يطمح المستخدم إلى تطوير معرفته فيها</p>
           </div>
 
           <span class="heading-icon">🎯</span>
-
         </div>
 
-        <div
-          v-if="profileUser.desiredSkills?.length"
-          class="desired-skills"
-        >
-
+        <div v-if="profileUser.desiredSkills?.length" class="desired-skills">
           <span
             v-for="(skill, index) in profileUser.desiredSkills"
             :key="index"
@@ -606,7 +514,6 @@ onMounted(loadProfile);
             <span>✦</span>
             {{ skill }}
           </span>
-
         </div>
 
         <div v-else class="empty-state">
@@ -614,36 +521,32 @@ onMounted(loadProfile);
           <h3>لم يتم تحديد مهارات مطلوبة</h3>
           <p>يمكن للمستخدم إضافة المهارات التي يرغب في تعلمها.</p>
         </div>
-
       </section>
 
       <div class="text-center py-3">
-        <RouterLink to="/explore" class="back-link">
-          ← العودة إلى استكشاف المهارات
-        </RouterLink>
+        <RouterLink to="/explore" class="back-link"> ← العودة إلى استكشاف المهارات </RouterLink>
       </div>
-
     </main>
   </div>
 </template>
 
 <style scoped>
 .profile-page {
-  background: #f3f6fa;
-  color: #172b4d;
+  background: #f7f1e9;
+  color: #4b3428;
 }
 
 .profile-card,
 .content-card {
-  border: 1px solid #edf1f6;
-  box-shadow: 0 8px 30px rgba(23, 43, 77, 0.045);
+  border: 1px solid #e6d5c3;
+  box-shadow: 0 8px 30px rgba(75, 52, 40, 0.045);
 }
 
 .profile-cover {
   min-height: 190px;
   position: relative;
   overflow: hidden;
-  background: linear-gradient(115deg, #2563eb 0%, #214da5 48%, #172b4d 100%);
+  background: linear-gradient(115deg, #795548 0%, #684638 48%, #4b3428 100%);
   display: flex;
   align-items: center;
   padding: 30px 45px;
@@ -677,7 +580,7 @@ onMounted(loadProfile);
 
 .cover-decoration {
   position: absolute;
-  border: 1px solid rgba(255,255,255,0.13);
+  border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: 50%;
 }
 
@@ -725,7 +628,7 @@ onMounted(loadProfile);
   border-radius: 25px;
   border: 5px solid white;
   background: white;
-  box-shadow: 0 5px 20px rgba(0,0,0,0.12);
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.12);
 }
 
 .profile-name {
@@ -735,18 +638,18 @@ onMounted(loadProfile);
 .profile-name h1 {
   font-size: 25px;
   font-weight: 900;
-  color: #172b4d;
+  color: #4b3428;
 }
 
 .profile-name p {
-  color: #8490a1;
+  color: #8a7463;
   font-size: 13px;
   margin-top: 5px;
 }
 
 .admin-badge {
-  background: #eff6ff;
-  color: #2563eb;
+  background: #f7f1e9;
+  color: #795548;
   font-size: 11px;
   padding: 5px 10px;
   border-radius: 30px;
@@ -755,7 +658,7 @@ onMounted(loadProfile);
 
 .edit-button,
 .main-button {
-  background: #2563eb;
+  background: #795548;
   color: white;
   border-radius: 12px;
   padding: 12px 20px;
@@ -770,7 +673,7 @@ onMounted(loadProfile);
 
 .edit-button:hover,
 .main-button:hover {
-  background: #1d4ed8;
+  background: #4b3428;
   transform: translateY(-2px);
 }
 
@@ -785,8 +688,8 @@ onMounted(loadProfile);
   display: flex;
   align-items: center;
   gap: 13px;
-  background: #f7f9fc;
-  border: 1px solid #edf1f6;
+  background: #f7f1e9;
+  border: 1px solid #e6d5c3;
   padding: 16px;
   border-radius: 17px;
 }
@@ -797,19 +700,19 @@ onMounted(loadProfile);
   display: grid;
   place-items: center;
   border-radius: 13px;
-  background: #eaf1ff;
+  background: #e6d5c3;
   font-size: 19px;
 }
 
 .stat-card strong {
   font-size: 19px;
   font-weight: 900;
-  color: #172b4d;
+  color: #4b3428;
 }
 
 .stat-card p {
   font-size: 11px;
-  color: #8792a2;
+  color: #8a7463;
   margin-top: 3px;
 }
 
@@ -819,7 +722,7 @@ onMounted(loadProfile);
 
 .about-section,
 .edit-panel {
-  border-top: 1px solid #edf0f5;
+  border-top: 1px solid #e6d5c3;
   margin-top: 30px;
   padding-top: 27px;
 }
@@ -834,12 +737,12 @@ onMounted(loadProfile);
 .section-heading h2 {
   font-size: 19px;
   font-weight: 900;
-  color: #172b4d;
+  color: #4b3428;
   margin-top: 5px;
 }
 
 .section-kicker {
-  color: #2563eb;
+  color: #795548;
   font-size: 9px;
 }
 
@@ -849,14 +752,14 @@ onMounted(loadProfile);
   border-radius: 14px;
   display: grid;
   place-items: center;
-  background: #eff5ff;
-  color: #2563eb;
+  background: #f7f1e9;
+  color: #795548;
   font-size: 19px;
   flex-shrink: 0;
 }
 
 .about-text {
-  color: #64748b;
+  color: #795548;
   font-size: 14px;
   line-height: 2.2;
   margin-top: 18px;
@@ -865,7 +768,7 @@ onMounted(loadProfile);
 }
 
 .about-footer {
-  border-top: 1px solid #f0f2f6;
+  border-top: 1px solid #e6d5c3;
   margin-top: 22px;
   padding-top: 16px;
   display: flex;
@@ -873,7 +776,7 @@ onMounted(loadProfile);
   flex-wrap: wrap;
   gap: 10px;
   font-size: 11px;
-  color: #98a2b1;
+  color: #8a7463;
 }
 
 .content-card {
@@ -884,13 +787,13 @@ onMounted(loadProfile);
 
 .section-description {
   font-size: 12px;
-  color: #94a0af;
+  color: #8a7463;
   margin-top: 7px;
 }
 
 .count-badge {
-  background: #eff5ff;
-  color: #2563eb;
+  background: #f7f1e9;
+  color: #795548;
   border-radius: 10px;
   padding: 8px 13px;
   font-size: 12px;
@@ -902,15 +805,15 @@ onMounted(loadProfile);
   display: flex;
   gap: 15px;
   padding: 20px;
-  border: 1px solid #edf1f6;
+  border: 1px solid #e6d5c3;
   border-radius: 17px;
   transition: 0.2s ease;
   background: #fff;
 }
 
 .skill-card:hover {
-  border-color: #bfd3ff;
-  box-shadow: 0 8px 20px rgba(37,99,235,0.06);
+  border-color: #c8ad91;
+  box-shadow: 0 8px 20px rgba(75, 52, 40, 0.06);
   transform: translateY(-3px);
 }
 
@@ -920,8 +823,8 @@ onMounted(loadProfile);
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  background: #eff5ff;
-  color: #2563eb;
+  background: #f7f1e9;
+  color: #795548;
   border-radius: 13px;
   font-size: 22px;
 }
@@ -929,11 +832,11 @@ onMounted(loadProfile);
 .skill-card h3 {
   font-size: 15px;
   font-weight: 800;
-  color: #172b4d;
+  color: #4b3428;
 }
 
 .skill-card p {
-  color: #8390a0;
+  color: #8a7463;
   font-size: 12px;
   line-height: 1.9;
   margin-top: 7px;
@@ -950,8 +853,8 @@ onMounted(loadProfile);
 .skill-category {
   display: inline-block;
   padding: 5px 11px;
-  background: #f1f5f9;
-  color: #64748b;
+  background: #f7f1e9;
+  color: #795548;
   border-radius: 8px;
   font-size: 10px;
   font-weight: 700;
@@ -969,14 +872,14 @@ onMounted(loadProfile);
 
 .wanted-skill-note {
   margin-top: 12px;
-  color: #64748b;
+  color: #795548;
   font-size: 11px;
 }
 
 .exchange-button {
   margin-top: 15px;
   padding: 9px 15px;
-  background: #2563eb;
+  background: #795548;
   color: white;
   border-radius: 10px;
   font-size: 12px;
@@ -985,7 +888,7 @@ onMounted(loadProfile);
 }
 
 .exchange-button:hover {
-  background: #1d4ed8;
+  background: #4b3428;
   transform: translateY(-2px);
 }
 
@@ -996,9 +899,9 @@ onMounted(loadProfile);
 }
 
 .desired-skill {
-  background: #eff5ff;
-  color: #2458bb;
-  border: 1px solid #e0eaff;
+  background: #f7f1e9;
+  color: #4b3428;
+  border: 1px solid #e6d5c3;
   border-radius: 12px;
   padding: 11px 16px;
   font-size: 13px;
@@ -1011,8 +914,8 @@ onMounted(loadProfile);
 .empty-state {
   text-align: center;
   padding: 30px 15px;
-  background: #f8fafc;
-  border: 1px dashed #dce4ef;
+  background: #f7f1e9;
+  border: 1px dashed #c8ad91;
   border-radius: 17px;
 }
 
@@ -1024,12 +927,12 @@ onMounted(loadProfile);
   font-size: 14px;
   font-weight: 800;
   margin-top: 12px;
-  color: #475569;
+  color: #795548;
 }
 
 .empty-state p {
   font-size: 12px;
-  color: #94a3b8;
+  color: #8a7463;
   margin-top: 6px;
 }
 
@@ -1053,14 +956,14 @@ onMounted(loadProfile);
 .field-group label {
   font-size: 13px;
   font-weight: 800;
-  color: #334155;
+  color: #4b3428;
 }
 
 .field-group input,
 .field-group textarea {
   width: 100%;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: #f7f1e9;
+  border: 1px solid #e6d5c3;
   border-radius: 12px;
   padding: 13px 15px;
   font-family: inherit;
@@ -1071,9 +974,9 @@ onMounted(loadProfile);
 
 .field-group input:focus,
 .field-group textarea:focus {
-  border-color: #2563eb;
+  border-color: #795548;
   background: white;
-  box-shadow: 0 0 0 3px rgba(37,99,235,0.08);
+  box-shadow: 0 0 0 3px rgba(166, 124, 98, 0.12);
 }
 
 .field-group textarea {
@@ -1083,12 +986,12 @@ onMounted(loadProfile);
 
 .field-group small {
   font-size: 11px;
-  color: #94a3b8;
+  color: #8a7463;
 }
 
 .cancel-button {
-  background: #f1f5f9;
-  color: #475569;
+  background: #f7f1e9;
+  color: #795548;
   border-radius: 12px;
   padding: 12px 22px;
   font-size: 13px;
@@ -1096,25 +999,25 @@ onMounted(loadProfile);
 }
 
 .cancel-button:hover {
-  background: #e2e8f0;
+  background: #e6d5c3;
 }
 
 .back-link {
-  color: #2563eb;
+  color: #795548;
   font-size: 13px;
   font-weight: 800;
   transition: 0.2s;
 }
 
 .back-link:hover {
-  color: #172b4d;
+  color: #4b3428;
 }
 
 .loading-spinner {
   width: 35px;
   height: 35px;
-  border: 3px solid #dbeafe;
-  border-top-color: #2563eb;
+  border: 3px solid #e6d5c3;
+  border-top-color: #795548;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -1213,8 +1116,8 @@ onMounted(loadProfile);
   height: 100px;
   object-fit: cover;
   border-radius: 18px;
-  border: 3px solid #e2e8f0;
-  background: #f8fafc;
+  border: 3px solid #e6d5c3;
+  background: #f7f1e9;
 }
 
 .upload-button {
@@ -1223,8 +1126,8 @@ onMounted(loadProfile);
   justify-content: center;
   padding: 11px 16px;
   border-radius: 10px;
-  background: #eff5ff;
-  color: #2563eb;
+  background: #f7f1e9;
+  color: #795548;
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
@@ -1232,6 +1135,6 @@ onMounted(loadProfile);
 }
 
 .upload-button:hover {
-  background: #dbeafe;
+  background: #e6d5c3;
 }
 </style>
