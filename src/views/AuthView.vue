@@ -86,6 +86,23 @@
           />
         </div>
 
+        <!-- رمز المدير: يظهر عند إنشاء حساب فقط -->
+        <div v-if="!isLogin">
+          <label class="block text-xs font-bold text-[#4B3428] mb-1"> رمز المدير (اختياري) </label>
+
+          <input
+            v-model="form.admin_code"
+            type="password"
+            autocomplete="off"
+            placeholder="أدخل الرمز إذا كنت مدير النظام"
+            class="w-full bg-[#F7F1E9] px-3 py-2 rounded-xl border text-xs focus:border-[#795548] focus:outline-none"
+          />
+
+          <p class="text-[11px] text-[#8A7463] mt-1">
+            اترك الحقل فارغاً إذا كنت تريد إنشاء حساب مستخدم عادي.
+          </p>
+        </div>
+
         <!-- زر الإرسال -->
         <button
           type="submit"
@@ -129,6 +146,7 @@ const form = ref({
   email: '',
   password: '',
   password_confirmation: '',
+  admin_code: '',
 })
 
 // إعادة تعيين الحقول عند التبديل
@@ -141,6 +159,7 @@ const toggleMode = () => {
     email: '',
     password: '',
     password_confirmation: '',
+    admin_code: '',
   }
 }
 
